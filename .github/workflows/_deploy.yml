@@ -8,32 +8,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Setup Node.js env
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
         # Cashから諸々を取得する
       - name: Restore Cash Main
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .
           key: main-repo-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Restore Cash Module
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: "node_modules"
           key: module-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Restore Cash PAAPI
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: "src/temp/amazon.json"
           key: paapi-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Restore Cash Assets
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: "assets"
           key: assets-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Restore Cash Public
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: "public"
           key: public-${{ github.run_id }}-${{ github.run_attempt }}
@@ -44,9 +44,9 @@ jobs:
         run: yarn after
         # pagesの設定
       - name: Setup Pages
-        uses: actions/configure-pages@v4
+        uses: actions/configure-pages@v6
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           name: github-pages
           path: "./.output/public"
@@ -62,4 +62,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

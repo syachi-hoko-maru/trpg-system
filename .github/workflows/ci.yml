@@ -16,11 +16,9 @@ concurrency:
 jobs:
   get-main-repo:
     runs-on: ubuntu-latest
-    outputs:
-      token: ${{ steps.generate.outputs.token }}
     steps:
       - name: Checkout Core Repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Generate GitHub Apps token
         id: generate
         env:
@@ -29,7 +27,7 @@ jobs:
         run: |
           ./script.sh
       - name: Checkout Main Repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # プライベートリポジトリを指定
           repository: syachi-hoko-maru/trpg-system-code
@@ -37,8 +35,21 @@ jobs:
           ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
           token: ${{ steps.generate.outputs.token }}
           ref: main
+      # トークンは別のジョブへ渡せない（機密情報として扱われる）ため、このジョブの中で無効化する
+      - name: Revoke GitHub Apps token
+        if: always() && steps.generate.outputs.token != ''
+        # 失敗しても公開は続ける（トークンは1時間で失効する）
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ steps.generate.outputs.token }}
+        run: |
+          curl --location --silent --show-error --fail --request DELETE \
+            --url "${GITHUB_API_URL}/installation/token" \
+            --header "Accept: application/vnd.github+json" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --header "Authorization: Bearer ${GITHUB_TOKEN}"
       - name: Cash Main Repo
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .
           key: main-repo-${{ github.run_id }}-${{ github.run_attempt }}
@@ -51,16 +62,3 @@ jobs:
   deploy:
     needs: pre
     uses: ./.github/workflows/_deploy.yml
-  close:
-    needs: deploy
-    runs-on: ubuntu-latest
-    steps:
-      - name: Revoke GitHub Apps token
-        env:
-          GITHUB_TOKEN: ${{ job.get-main-repo.outputs.token }}
-        run: |
-          curl --location --silent --request DELETE \
-            --url "${GITHUB_API_URL}/installation/token" \
-            --header "Accept: application/vnd.github+json" \
-            --header "X-GitHub-Api-Version: 2022-11-28" \
-            --header "Authorization: Bearer ${GITHUB_TOKEN}"
